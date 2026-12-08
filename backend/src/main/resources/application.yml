@@ -2,7 +2,7 @@ spring:
   application:
     name: farmastock-defensa
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/farmastock_defensa}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:farmastock_defensa}}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD}
   jpa:
@@ -21,7 +21,7 @@ spring:
     default-schema: farmastock
     schemas: farmastock
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${PORT:${SERVER_PORT:8081}}
 farmastock:
   security:
     # false: API abierta, como en las Guías 08-10 (el frontend web sigue funcionando igual).

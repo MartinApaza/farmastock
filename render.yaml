@@ -1,0 +1,48 @@
+services:
+  - type: web
+    name: farmastock-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: FARMASTOCK_AUTH_REQUIRED
+        value: "true"
+      - key: FARMASTOCK_JWT_SECRET
+        generateValue: true
+      - key: FARMASTOCK_DEMO_USER
+        value: profesor
+      - key: FARMASTOCK_DEMO_PASSWORD
+        sync: false
+      - key: FARMASTOCK_COMPROBANTES_DIR
+        value: /tmp/farmastock/comprobantes
+      - key: DB_HOST
+        fromDatabase:
+          name: farmastock-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: farmastock-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: farmastock-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: farmastock-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: farmastock-db
+          property: password
+
+databases:
+  - name: farmastock-db
+    plan: free
+    region: oregon
+    postgresMajorVersion: "17"
+    databaseName: farmastock_defensa
+    user: farmastock_app
