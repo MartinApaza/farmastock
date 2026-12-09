@@ -14,7 +14,12 @@ public class ClienteService implements ClienteUseCase {
     public List<Cliente> listar() { return repository.listar(); }
     public Cliente obtener(Long id) { return repository.buscar(id).orElseThrow(() -> ReglaNegocioException.noExiste("Cliente", id)); }
     @Transactional public Cliente guardar(Long id, Cliente datos) {
-        if (id != null) repository.bloquear(id).orElseThrow(() -> ReglaNegocioException.noExiste("Cliente", id));
+        if (id != null) {
+            var actual = repository.bloquear(id).orElseThrow(() -> ReglaNegocioException.noExiste("Cliente", id));
+            if (datos.getVersion() != null && !datos.getVersion().equals(actual.getVersion())) {
+                throw ReglaNegocioException.conflicto("El cliente cambió en el servidor. Revisa el registro antes de volver a editarlo");
+            }
+        }
         if (repository.existeDocumento(datos.getDocumento(), id)) throw ReglaNegocioException.conflicto("El documento ya está registrado");
         return repository.guardar(new Cliente(id, datos.getNombre(), datos.getApellido(), datos.getDocumento(), datos.getTelefono(), datos.getEmail(), datos.isActivo()));
     }

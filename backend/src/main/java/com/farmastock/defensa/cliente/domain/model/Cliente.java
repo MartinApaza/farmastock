@@ -12,9 +12,16 @@ public final class Cliente {
     private final String telefono;
     private final String email;
     private final boolean activo;
+    private final Long version;
 
     public Cliente(Long id, String nombre, String apellido, String documento, String telefono, String email, boolean activo) {
+        this(id, nombre, apellido, documento, telefono, email, activo, null);
+    }
+
+    public Cliente(Long id, String nombre, String apellido, String documento, String telefono, String email,
+                   boolean activo, Long version) {
         this.id = id;
+        this.version = version;
         this.nombre = obligatorio(nombre, "Nombre", 80);
         this.apellido = obligatorio(apellido, "Apellido", 80);
         this.documento = obligatorio(documento, "Documento", 30).toUpperCase(Locale.ROOT);
@@ -31,6 +38,7 @@ public final class Cliente {
         return valor.trim();
     }
     public Long getId() { return id; }
+    public Long getVersion() { return version; }
     public String getNombre() { return nombre; }
     public String getApellido() { return apellido; }
     public String getDocumento() { return documento; }

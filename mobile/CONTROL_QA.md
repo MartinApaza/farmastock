@@ -5,6 +5,7 @@
 - **Integración:** el móvil llama al Spring Boot real de FarmaStock y verifica status y DTO.
 - **End-to-end manual:** recorrer la interfaz, la API REST y PostgreSQL dejando evidencias.
 - **Seguridad:** token falso o vencido ⇒ 401; sin token con `FARMASTOCK_AUTH_REQUIRED=true` ⇒ 401.
+- **Autorización:** la cuenta `consulta` puede leer y recibe 403 al intentar escribir. Los botones de edición se ocultan en la APK.
 
 ## Secuencia mínima reproducible
 1. `npx tsc --noEmit` y documentar errores (debe terminar sin mensajes).
@@ -19,9 +20,11 @@
 10. Crear un cliente con un documento repetido ⇒ **409**. Enviar un email inválido ⇒ **400** con `fieldErrors`.
 11. Inactivar el cliente e intentar confirmar un borrador suyo ⇒ **409**.
 12. Apagar el backend: la app muestra «Error de conexión…», nunca «el cliente no existe».
-13. Modo sin conexión: descargar, apagar el Wi-Fi del emulador, editar un cliente, volver a conectar y sincronizar.
-14. Comprobante: el permiso de cámara se pide solo al pulsar «Tomar fotografía»; subir JPEG/PNG ≤ 4 MB.
+13. Modo sin conexión: descargar, apagar la red de Android, editar un cliente, volver a conectar y sincronizar. Para el conflicto, edita en otro dispositivo el mismo cliente antes de sincronizar. El 409 mantiene el cambio pendiente y PostgreSQL conserva la edición más reciente. Revisa el servidor y usa «Usar versión del servidor» para resolverlo.
+14. Comprobante: abre una venta y pulsa «Foto del comprobante». Prueba la denegación de cámara, cancela el selector y sube un JPEG/PNG de hasta 4 MB. En un emulador sin cámara, comprueba el mensaje y usa Galería.
 15. Con un token falso o vencido, cualquier pantalla remota vuelve al login (HTTP 401).
+16. Desde Inicio → Ayuda → Ejercicios de defensa, ejecuta el CRUD de clientes y ventas locales. Comprueba que esos cambios se quedan en la práctica.
+17. Cierra Expo Go y Metro. Abre la APK desde el icono de Android, guarda un cliente y una venta de prueba y verifica el `cliente_id` en DataGrip.
 
 ## Evidencias
 Identificador de prueba, precondiciones, procedimiento, resultado esperado, resultado obtenido,

@@ -17,12 +17,17 @@ npx expo start --clear --port 8082
 ```
 Expo (Metro) usa el puerto 8082 porque el 8081 lo ocupa el backend. También puedes usar `npm run android`.
 
-Con el emulador abierto, pulsa **a** en la terminal de Expo. La URL de la API está en `.env`:
+Con el emulador abierto, pulsa **a** en la terminal de Expo. La app usa Render por defecto para que Expo Go y la APK guarden en la misma base PostgreSQL, incluso desde una red distinta. Para trabajar contra un backend local, crea `.env`:
 ```dotenv
 EXPO_PUBLIC_API_URL=http://10.0.2.2:8081/api
 ```
-10.0.2.2 es la PC vista desde el emulador. En un teléfono real usa la IP de tu PC en la misma red.
-Después de cambiar `.env`, reinicia con `npx expo start --clear --port 8082`.
+`10.0.2.2` es la PC vista desde el emulador. En un teléfono real, para usar un backend local, se necesita la IP de la PC y la misma red. Después de cambiar `.env`, reinicia con `npx expo start --clear --port 8082`.
+
+## Persistencia de datos
+- Desde el inicio, usa **Clientes** o **Ventas**. Ambas pantallas guardan en PostgreSQL. Si la sesión expiró, inicia sesión otra vez.
+- El formulario remoto de cliente envía nombre, apellido, documento, teléfono, correo y estado. Teléfono y correo pueden quedar vacíos; nombre, apellido y documento son obligatorios.
+- Las ventas remotas guardan cliente, concepto, total, fecha y estado. Confirmar o anular actualiza la venta; la anulación conserva el motivo.
+- En **Ayuda → Ejercicios de defensa** están las pantallas de práctica en memoria. Para usar datos reales sin conexión, descarga una copia en **Más opciones → Trabajar sin conexión** y sincroniza las ediciones cuando vuelva la red.
 
 ## Verificación
 ```powershell
@@ -73,6 +78,5 @@ Necesitas tu propia cuenta de Expo. El perfil `production` genera un AAB para Go
 - El módulo local vive en memoria: al recargar vuelven los datos de ejemplo.
 - La sincronización offline envía solo ediciones de clientes existentes, a pedido. Si el servidor
   rechaza un cambio (por ejemplo, documento duplicado), queda en la cola para revisarlo.
-- El backend no tiene control de versiones (`@Version`): si dos personas editan el mismo cliente,
-  gana el último cambio sincronizado.
-- La cuenta de login es de laboratorio; en producción hacen falta HTTPS y usuarios reales.
+- El servidor compara la versión del cliente antes de aceptar una edición sincronizada. Si devuelve 409, la edición queda pendiente. Puedes comparar con **Revisar cliente en el servidor** y elegir **Usar versión del servidor** para retomar desde el dato actual.
+- Las cuentas de laboratorio son `profesor` (edición) y `consulta` (solo lectura, habilitada por `FARMASTOCK_CONSULTA_PASSWORD` en el backend). En Render se genera su contraseña de consulta. Revísala en **Environment** del servicio sin copiarla al código.

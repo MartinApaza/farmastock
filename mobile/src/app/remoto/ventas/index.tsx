@@ -1,48 +1,39 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Link, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../../components/Boton';
 import { EmptyState } from '../../../components/EmptyState';
 import { VentaCard } from '../../../components/VentaCard';
 import { nombreCompleto, totalConfirmado } from '../../../domain/farmaRules';
-import { mensajeDeError } from '../../../infra/http/apiClient';
+import { useConsultaAlEnfocar } from '../../../hooks/useConsultaAlEnfocar';
 import { clientesApi, type ClienteDto } from '../../../infra/http/clientesApi';
 import { ventasApi, type VentaDto } from '../../../infra/http/ventasApi';
 import type { EstadoVenta } from '../../../models/farma';
 import { PALETTE } from '../../../theme/palette';
+import { useAuth } from '../../../state/AuthContext';
 import { formatBs } from '../../../utils/format';
 
 const FILTROS: (EstadoVenta | 'TODAS')[] = ['TODAS', 'BORRADOR', 'CONFIRMADA', 'ANULADA'];
+type DatosLista = { ventas: VentaDto[]; clientes: ClienteDto[] };
+
+async function consultarVentas(): Promise<DatosLista> {
+  const [ventas, clientes] = await Promise.all([ventasApi.listar(), clientesApi.listar()]);
+  return { ventas, clientes };
+}
 
 export default function VentasRemotas() {
   const router = useRouter();
-  const [ventas, setVentas] = useState<VentaDto[]>([]);
-  const [clientes, setClientes] = useState<ClienteDto[]>([]);
-  const [error, setError] = useState('');
-  const [cargando, setCargando] = useState(true);
+  const { puedeEditar } = useAuth();
+  const { datos: { ventas, clientes }, error, cargando, cargar } =
+    useConsultaAlEnfocar(consultarVentas, { ventas: [], clientes: [] });
   const [filtro, setFiltro] = useState<EstadoVenta | 'TODAS'>('TODAS');
-
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError('');
-    try {
-      // Dos consultas en paralelo: así se resuelve el nombre del cliente sin una petición por venta (N+1).
-      const [v, c] = await Promise.all([ventasApi.listar(), clientesApi.listar()]);
-      setVentas(v);
-      setClientes(c);
-    } catch (e) { setError(mensajeDeError(e)); }
-    finally { setCargando(false); }
-  }, []);
-  useFocusEffect(useCallback(() => { void cargar(); }, [cargar]));
 
   const visibles = useMemo(
     () => ventas.filter(v => filtro === 'TODAS' || v.estado === filtro).sort((a, b) => b.id - a.id),
     [ventas, filtro],
   );
-  const nombre = (clienteId: number) => {
-    const c = clientes.find(x => x.id === clienteId);
-    return c ? nombreCompleto(c) : `Cliente #${clienteId}`;
-  };
+  const nombres = useMemo(() => new Map(clientes.map(c => [c.id, nombreCompleto(c)])), [clientes]);
+  const total = useMemo(() => totalConfirmado(ventas), [ventas]);
 
   return (
     <FlatList
@@ -51,9 +42,9 @@ export default function VentasRemotas() {
       contentContainerStyle={styles.contenido}
       ListHeaderComponent={
         <View>
-          <Text style={styles.titulo}>Ventas de PostgreSQL</Text>
-          <Text style={styles.ayuda}>Total confirmado: {formatBs(totalConfirmado(ventas))}</Text>
-          <Link href="/remoto/ventas/nuevo" asChild><Boton texto="+ Registrar venta REMOTA" /></Link>
+          <Text style={styles.titulo}>Ventas</Text>
+          <Text style={styles.ayuda}>Total confirmado: {formatBs(total)}</Text>
+          {puedeEditar && <Link href="/remoto/ventas/nuevo" asChild><Boton texto="+ Nueva venta" /></Link>}
           <Boton texto="↻ Recargar" variante="secundario" onPress={() => void cargar()} deshabilitado={cargando} />
           <View style={styles.filtros}>
             {FILTROS.map(f => (
@@ -70,7 +61,7 @@ export default function VentasRemotas() {
       renderItem={({ item }) => (
         <Pressable accessibilityRole="link"
           onPress={() => router.push({ pathname: '/remoto/ventas/[id]', params: { id: String(item.id) } })}>
-          <VentaCard venta={item} nombreCliente={nombre(item.clienteId)} />
+          <VentaCard venta={item} nombreCliente={nombres.get(item.clienteId) ?? `Cliente #${item.clienteId}`} />
         </Pressable>
       )}
       ListEmptyComponent={!cargando && !error ? <EmptyState mensaje="No hay ventas remotas con ese filtro." /> : undefined}

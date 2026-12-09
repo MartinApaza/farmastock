@@ -9,12 +9,14 @@ import { mensajeDeError } from '../../../infra/http/apiClient';
 import { clientesApi, type ClienteDto } from '../../../infra/http/clientesApi';
 import { ventasApi, type VentaDto } from '../../../infra/http/ventasApi';
 import { PALETTE } from '../../../theme/palette';
+import { useAuth } from '../../../state/AuthContext';
 import { formatBs, formatFecha } from '../../../utils/format';
 import { leerIdPositivo } from '../../../utils/routeParams';
 
 export default function DetalleVentaRemota() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { puedeEditar } = useAuth();
   const numero = leerIdPositivo(id);
   const [venta, setVenta] = useState<VentaDto | null>(null);
   const [cliente, setCliente] = useState<ClienteDto | null>(null);
@@ -30,6 +32,7 @@ export default function DetalleVentaRemota() {
       .then(async v => {
         if (!vivo) return;
         setVenta(v);
+        setCliente(actual => actual?.id === v.clienteId ? actual : null);
         setError('');
         const c = await clientesApi.obtener(v.clienteId).catch(() => null);
         if (vivo) setCliente(c);
@@ -58,14 +61,14 @@ export default function DetalleVentaRemota() {
     const actual = venta;
     Alert.alert('Confirmar venta', 'Después de confirmar no podrás editarla ni eliminarla; solo anularla.', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Confirmar', onPress: () => void ejecutar(() => ventasApi.confirmar(actual.id), 'Venta CONFIRMADA en PostgreSQL.') },
+      { text: 'Confirmar', onPress: () => void ejecutar(() => ventasApi.confirmar(actual.id), 'Venta confirmada.') },
     ]);
   }
 
   function eliminar() {
     if (!venta) return;
     const actual = venta;
-    Alert.alert('Eliminar borrador', `¿Eliminar la venta #${actual.id} de PostgreSQL?`, [
+    Alert.alert('Eliminar borrador', `¿Eliminar la venta #${actual.id}?`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar', style: 'destructive', onPress: () => {
         ventasApi.eliminar(actual.id)
@@ -77,9 +80,9 @@ export default function DetalleVentaRemota() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
-      {cargando && !venta && <ActivityIndicator />}
+      {cargando && venta?.id !== numero && <ActivityIndicator />}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {venta && (
+      {venta && venta.id === numero && (
         <>
           <View style={styles.fila}>
             <Text style={styles.titulo}>{formatBs(venta.total)}</Text>
@@ -92,16 +95,16 @@ export default function DetalleVentaRemota() {
           </Text>
           {venta.estado === 'ANULADA' && <Text style={styles.motivo}>Motivo de anulación: {venta.motivoAnulacion}</Text>}
 
-          {puedeEditarVenta(venta) && (
+          {puedeEditar && puedeEditarVenta(venta) && (
             <>
               <Boton texto="Confirmar venta" onPress={confirmar} deshabilitado={ocupado} estilo={styles.primero} />
               <Link href={{ pathname: '/remoto/ventas/editar/[id]', params: { id: String(venta.id) } }} asChild>
-                <Boton texto="Editar borrador REMOTO" variante="secundario" />
+                <Boton texto="Editar venta" variante="secundario" />
               </Link>
-              <Boton texto="Eliminar borrador en PostgreSQL" variante="peligro" onPress={eliminar} deshabilitado={ocupado} />
+              <Boton texto="Eliminar borrador" variante="peligro" onPress={eliminar} deshabilitado={ocupado} />
             </>
           )}
-          {puedeAnularVenta(venta) && (
+          {puedeEditar && puedeAnularVenta(venta) && (
             <AnulacionForm deshabilitado={ocupado}
               alAnular={motivo => void ejecutar(() => ventasApi.anular(venta.id, motivo), 'Venta ANULADA. Se conserva con su motivo.')} />
           )}

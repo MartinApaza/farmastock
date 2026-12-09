@@ -42,11 +42,11 @@ export default function NuevaVentaRemota() {
   if (error) return <Text accessibilityRole="alert" style={styles.error}>{error}</Text>;
   if (!clientes) return <ActivityIndicator style={styles.espacio} />;
   if (!clientes.some(c => c.activo)) {
-    return <View style={styles.caja}><EmptyState mensaje="Primero crea o activa un cliente REMOTO." /></View>;
+    return <View style={styles.caja}><EmptyState mensaje="Primero agrega o activa un cliente." /></View>;
   }
   return (
     <View style={styles.flex}>
-      <VentaForm clientes={clientes} textoBoton="Guardar borrador en PostgreSQL" deshabilitado={guardando}
+      <VentaForm clientes={clientes} textoBoton="Guardar venta" deshabilitado={guardando}
         valorInicial={{ clienteId: leerIdPositivo(clienteId), concepto: '', total: '' }}
         erroresServidor={erroresServidor} alGuardar={v => void guardar(v)} />
       {guardando && <ActivityIndicator style={styles.espacio} />}

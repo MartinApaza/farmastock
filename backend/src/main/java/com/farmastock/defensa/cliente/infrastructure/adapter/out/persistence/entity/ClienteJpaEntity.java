@@ -1,7 +1,5 @@
 package com.farmastock.defensa.cliente.infrastructure.adapter.out.persistence.entity;
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 @Entity @Table(name="cliente")
 public class ClienteJpaEntity {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY)
@@ -12,6 +10,9 @@ public class ClienteJpaEntity {
     private String telefono;
     private String email;
     private boolean activo;
+    @Version
+    private Long version;
+    public Long getVersion() { return version; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getNombre() { return nombre; }

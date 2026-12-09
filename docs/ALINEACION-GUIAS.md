@@ -27,5 +27,6 @@ No se presenta esta versión como cumplimiento del alcance completo de farmacia:
 
 La app React Native + Expo adapta ParkFlow360 (Cliente/Vehículo) a **Cliente/Venta**. `mobile/README.md` indica qué
 archivo cubre cada guía. Para las Guías 11 y 13 el backend agrega `POST /api/auth/login` (JWT, desactivado por defecto)
-y `POST|GET /api/ventas/{id}/comprobante`; el resto de la API no cambia. El campo `version` de ParkFlow360 no existe en
-FarmaStock: la sincronización offline aplica el último cambio enviado.
+y `POST|GET /api/ventas/{id}/comprobante`. La cuenta de consulta recibe 403 para escrituras. Para la Guía 12,
+la sincronización compara la versión del cliente que descargó el móvil con la versión de PostgreSQL y conserva
+la edición local como pendiente si hay un conflicto.

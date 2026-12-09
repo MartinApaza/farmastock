@@ -32,21 +32,19 @@ export default function LoginScreen() {
   return (
     <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
       <Text style={styles.titulo}>Iniciar sesión</Text>
-      <Text style={styles.ayuda}>El servidor devuelve un token JWT; el teléfono guarda solo el token, cifrado con SecureStore.</Text>
+      <Text style={styles.ayuda}>Inicia sesión para administrar clientes y ventas. La sesión se guarda de forma segura en este teléfono.</Text>
       <Text style={styles.label}>USUARIO</Text>
-      <TextInput accessibilityLabel="Usuario" autoCapitalize="none" autoCorrect={false} value={usuario}
+      <TextInput accessibilityLabel="Usuario" autoFocus autoCapitalize="none" autoCorrect={false}
+        autoComplete="username" textContentType="username" returnKeyType="next" blurOnSubmit={false} value={usuario}
         onChangeText={setUsuario} style={styles.input} placeholder="usuario" placeholderTextColor="#8A9AA3" />
       <Text style={styles.label}>CONTRASEÑA</Text>
-      <TextInput accessibilityLabel="Contraseña" value={password} onChangeText={setPassword}
+      <TextInput accessibilityLabel="Contraseña" autoComplete="current-password" textContentType="password"
+        returnKeyType="go" value={password} onChangeText={setPassword}
         secureTextEntry style={styles.input} placeholder="Contraseña" placeholderTextColor="#8A9AA3"
         onSubmitEditing={() => void entrar()} />
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <Boton texto="Iniciar sesión" onPress={() => void entrar()} deshabilitado={cargando} estilo={styles.boton} />
       {cargando && <ActivityIndicator />}
-      <Text style={styles.ayuda}>
-        Cuenta de laboratorio: la definen FARMASTOCK_DEMO_USER y FARMASTOCK_DEMO_PASSWORD en el backend.
-        En producción se usa HTTPS y cuentas reales.
-      </Text>
     </ScrollView>
   );
 }

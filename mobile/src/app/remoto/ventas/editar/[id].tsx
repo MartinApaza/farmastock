@@ -50,7 +50,7 @@ export default function EditarVentaRemota() {
   }
   return (
     <View style={styles.flex}>
-      <VentaForm clientes={clientes} textoBoton="Actualizar borrador en PostgreSQL" deshabilitado={guardando}
+      <VentaForm clientes={clientes} textoBoton="Guardar cambios" deshabilitado={guardando}
         valorInicial={{ clienteId: venta.clienteId, concepto: venta.concepto, total: venta.total.toFixed(2) }}
         erroresServidor={erroresServidor} alGuardar={v => void guardar(v)} />
       {guardando && <ActivityIndicator style={styles.espacio} />}

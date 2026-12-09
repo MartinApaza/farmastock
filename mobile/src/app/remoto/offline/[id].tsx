@@ -12,6 +12,7 @@ export default function EditorOffline() {
   const router = useRouter();
   const numero = leerIdPositivo(id);
   const [cliente, setCliente] = useState<ClienteDto | null | undefined>(undefined);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -22,13 +23,16 @@ export default function EditorOffline() {
   }, [numero]);
 
   async function guardar(valor: ClienteFormValue) {
-    if (!cliente) return;
+    if (!cliente || guardando) return;
+    setGuardando(true);
     try {
       await dejarPendiente({ ...cliente, ...valor });
       Alert.alert('Guardado en cola local', 'Se enviará a PostgreSQL cuando pulses «Sincronizar».');
       router.replace('/remoto/offline');
     } catch (e) {
       Alert.alert('SQLite', e instanceof Error ? e.message : 'Error');
+    } finally {
+      setGuardando(false);
     }
   }
 
@@ -39,7 +43,7 @@ export default function EditorOffline() {
     return <View style={styles.caja}><Text style={styles.texto}>Ese cliente no está en la copia local.</Text></View>;
   }
   return (
-    <ClienteForm valorInicial={aFormularioCliente(cliente)} textoBoton="Guardar cambio PENDIENTE"
+    <ClienteForm valorInicial={aFormularioCliente(cliente)} textoBoton="Guardar cambio pendiente" deshabilitado={guardando}
       alGuardar={v => void guardar(v)} />
   );
 }

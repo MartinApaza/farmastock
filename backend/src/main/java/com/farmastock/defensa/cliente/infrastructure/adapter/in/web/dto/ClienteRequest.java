@@ -6,5 +6,6 @@ public record ClienteRequest(
     @NotBlank @Size(max=30) String documento,
     @Size(max=30) String telefono,
     @Email @Size(max=120) String email,
-    @NotNull Boolean activo
+    @NotNull Boolean activo,
+    @PositiveOrZero Long version
 ) {}

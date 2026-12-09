@@ -58,7 +58,7 @@ El total representa una operación resumida: no hay líneas de productos ni cál
 | POST | /ventas/{id}/anular | Anulación con motivo o 409 |
 | POST | /ventas/{id}/comprobante | Sube la foto del comprobante (multipart, campo `foto`, JPEG/PNG ≤ 4 MB) |
 | GET | /ventas/{id}/comprobante | Devuelve la imagen o 404 si la venta no tiene comprobante |
-| POST | /auth/login | `{"username","password"}` → `{accessToken, tokenType, expiresIn}` o 401 |
+| POST | /auth/login | `{"username","password"}` → `{accessToken, tokenType, expiresIn, rol}` o 401 |
 | GET | /health | Pública siempre |
 
 Petición Cliente:
@@ -103,7 +103,14 @@ VentaService valida al padre mediante ClienteUseCase, no mediante el repositorio
 como antes y el frontend web funciona sin cambios. Con `true`, todo `/api` exige `Authorization: Bearer <token>`,
 excepto `/api/health` y `/api/auth/login`; sin token o con un token falso/vencido la respuesta es 401 con ErrorResponse.
 El token es un JWT HS256 firmado con `FARMASTOCK_JWT_SECRET` (32+ bytes) y dura `FARMASTOCK_JWT_MINUTES` (60).
-La cuenta es única y de laboratorio (`FARMASTOCK_DEMO_USER` / `FARMASTOCK_DEMO_PASSWORD`); no es un sistema de usuarios.
+Hay dos cuentas de laboratorio. `FARMASTOCK_DEMO_USER` y `FARMASTOCK_DEMO_PASSWORD` definen la cuenta con permiso de edición.
+`FARMASTOCK_CONSULTA_USER` y `FARMASTOCK_CONSULTA_PASSWORD` definen la cuenta de consulta. Si falta su contraseña, permanece deshabilitada.
+La API protegida permite GET autenticado y exige el ámbito de edición para escribir. Una cuenta de consulta recibe 403.
+
+`ClienteResponse` incluye `version`. La APK envía ese número al editar y al sincronizar; el backend lo compara dentro de
+la transacción que bloquea la fila y devuelve 409 si está desactualizado. PostgreSQL conserva la modificación más reciente.
+El número es opcional en el PUT para compatibilidad con versiones anteriores. Una edición sin conexión guardada por la APK
+nueva solo se envía cuando dispone de la versión descargada.
 
 ## Comprobantes (app móvil, Guía 13)
 

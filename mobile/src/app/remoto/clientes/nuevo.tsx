@@ -28,7 +28,7 @@ export default function NuevoClienteRemoto() {
 
   return (
     <View style={styles.flex}>
-      <ClienteForm alGuardar={v => void guardar(v)} textoBoton="Guardar en PostgreSQL"
+      <ClienteForm alGuardar={v => void guardar(v)} textoBoton="Guardar cliente"
         deshabilitado={guardando} erroresServidor={erroresServidor} />
       {guardando && <><ActivityIndicator /><Text style={styles.centro}>Enviando al servidor...</Text></>}
     </View>

@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { apiRequest, jsonBody, registrarSesionExpirada } from '../infra/http/apiClient';
-import { tokenStorage } from '../security/tokenStorage';
+import { tokenStorage, type Rol, type SesionGuardada } from '../security/tokenStorage';
 
 /** Respuesta de POST /api/auth/login del backend FarmaStock. */
-type LoginResponse = { accessToken: string; tokenType: string; expiresIn: number };
+type LoginResponse = { accessToken: string; tokenType: string; expiresIn: number; rol?: Rol };
 
 type AuthState = {
   token: string | null;
+  puedeEditar: boolean;
   cargando: boolean;
   login: (usuario: string, contrasena: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -15,13 +16,13 @@ type AuthState = {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
+  const [sesion, setSesion] = useState<SesionGuardada | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    tokenStorage.leer().then(setToken).catch(() => setToken(null)).finally(() => setCargando(false));
+    tokenStorage.leerSesion().then(setSesion).catch(() => setSesion(null)).finally(() => setCargando(false));
     // Si el backend responde 401, apiClient borra el token y avisa aquí: el área remota vuelve al login.
-    registrarSesionExpirada(() => setToken(null));
+    registrarSesionExpirada(() => setSesion(null));
     return () => registrarSesionExpirada(null);
   }, []);
 
@@ -29,16 +30,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const respuesta = await apiRequest<LoginResponse>('/auth/login', {
       method: 'POST', ...jsonBody({ username: usuario.trim(), password: contrasena }),
     });
-    await tokenStorage.guardar(respuesta.accessToken);
-    setToken(respuesta.accessToken);
+    const nueva = { token: respuesta.accessToken, rol: respuesta.rol ?? 'EDITOR' } satisfies SesionGuardada;
+    await tokenStorage.guardar(nueva);
+    setSesion(nueva);
   }
 
   async function logout() {
     await tokenStorage.borrar();
-    setToken(null);
+    setSesion(null);
   }
 
-  return <AuthContext.Provider value={{ token, cargando, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ token: sesion?.token ?? null, puedeEditar: sesion?.rol === 'EDITOR', cargando, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthState {

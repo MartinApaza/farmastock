@@ -30,7 +30,7 @@ export default function EditarClienteRemoto() {
     setGuardando(true);
     setErroresServidor({});
     try {
-      await clientesApi.editar(cliente.id, valor);
+      await clientesApi.editar(cliente.id, valor, cliente.version);
       router.replace({ pathname: '/remoto/clientes/[id]', params: { id: String(cliente.id) } });
     } catch (e) {
       if (e instanceof ApiError) setErroresServidor(e.fieldErrors);
@@ -45,7 +45,7 @@ export default function EditarClienteRemoto() {
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {!cliente && !error && <ActivityIndicator style={styles.espacio} />}
       {cliente && (
-        <ClienteForm key={cliente.id} valorInicial={aFormularioCliente(cliente)} textoBoton="Actualizar en PostgreSQL"
+        <ClienteForm key={cliente.id} valorInicial={aFormularioCliente(cliente)} textoBoton="Guardar cambios"
           deshabilitado={guardando} erroresServidor={erroresServidor} alGuardar={v => void guardar(v)} />
       )}
       {guardando && <ActivityIndicator />}

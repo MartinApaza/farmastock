@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { EmptyState } from '../../components/EmptyState';
 import { nombreCompleto } from '../../domain/farmaRules';
 import { mensajeDeError } from '../../infra/http/apiClient';
 import type { ClienteDto } from '../../infra/http/clientesApi';
 import {
-  contarPendientes, descargarDatos, idsPendientes, listarClientesCache, listarVentasCache, sincronizarPendientes,
+  contarPendientes, descargarDatos, descartarPendiente, idsPendientes, listarClientesCache, listarVentasCache, sincronizarPendientes,
 } from '../../offline/cache';
 import { PALETTE } from '../../theme/palette';
 
@@ -34,6 +34,7 @@ export default function Offline() {
   useFocusEffect(useCallback(() => { void cargar(); }, [cargar]));
 
   async function ejecutar(accion: 'descargar' | 'sincronizar') {
+    if (trabajando) return;
     setTrabajando(true);
     try {
       if (accion === 'descargar') {
@@ -46,6 +47,27 @@ export default function Offline() {
           (r.fallidos.length ? `\nRechazados:\n${r.fallidos.join('\n')}` : ''));
       }
       await cargar();
+    } catch (e) {
+      setMensaje(mensajeDeError(e));
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  function confirmarDescartar(id: number) {
+    Alert.alert('Usar versión del servidor', 'Se descartará la edición pendiente si podemos comprobar el registro en el servidor.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Usar versión del servidor', style: 'destructive', onPress: () => void usarRemoto(id) },
+    ]);
+  }
+
+  async function usarRemoto(id: number) {
+    if (trabajando) return;
+    setTrabajando(true);
+    try {
+      await descartarPendiente(id);
+      await cargar();
+      setMensaje('Se quitó el cambio pendiente y se actualizó la copia del cliente.');
     } catch (e) {
       setMensaje(mensajeDeError(e));
     } finally {
@@ -71,16 +93,29 @@ export default function Offline() {
           <Text selectable style={styles.mensaje}>{mensaje}</Text>
         </View>
       }
-      renderItem={({ item }) => (
-        <Pressable style={styles.tarjeta} accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/remoto/offline/[id]', params: { id: String(item.id) } })}>
-          <Text style={styles.nombre}>{nombreCompleto(item)}{pendientes.includes(item.id) ? '  •  PENDIENTE' : ''}</Text>
-          <Text style={styles.detalle}>
-            {item.documento} · {item.activo ? 'ACTIVO' : 'INACTIVO'} · {ventasPorCliente[item.id] ?? 0} venta(s)
-          </Text>
-          <Text style={styles.accion}>Toca para editar sin red</Text>
-        </Pressable>
-      )}
+      renderItem={({ item }) => {
+        const pendiente = pendientes.includes(item.id);
+        return (
+          <View style={styles.tarjeta}>
+            <Pressable accessibilityRole="button" disabled={trabajando}
+              onPress={() => router.push({ pathname: '/remoto/offline/[id]', params: { id: String(item.id) } })}>
+              <Text style={styles.nombre}>{nombreCompleto(item)}{pendiente ? '  •  PENDIENTE' : ''}</Text>
+              <Text style={styles.detalle}>
+                {item.documento} · {item.activo ? 'ACTIVO' : 'INACTIVO'} · {ventasPorCliente[item.id] ?? 0} venta(s)
+              </Text>
+              <Text style={styles.accion}>Toca para editar sin red</Text>
+            </Pressable>
+            {pendiente && (
+              <>
+                <Boton texto="Revisar cliente en el servidor" variante="secundario" deshabilitado={trabajando}
+                  onPress={() => router.push({ pathname: '/remoto/clientes/[id]', params: { id: String(item.id) } })} />
+                <Boton texto="Usar versión del servidor" variante="secundario" deshabilitado={trabajando}
+                  onPress={() => confirmarDescartar(item.id)} />
+              </>
+            )}
+          </View>
+        );
+      }}
       ListEmptyComponent={<EmptyState mensaje="La copia local está vacía. Con conexión, pulsa «Descargar»." />}
     />
   );

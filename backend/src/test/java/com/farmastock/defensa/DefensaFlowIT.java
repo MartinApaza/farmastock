@@ -63,6 +63,23 @@ class DefensaFlowIT {
         call("PUT","/api/clientes/"+id,clienteBody("C",false),200);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM farmastock.venta",Long.class)).isEqualTo(1);
     }
+    @Test void laSincronizacionRechazaUnaEdicionBasadaEnUnaVersionAnterior() throws Exception {
+        long id = cliente("VERSION-DEMO");
+        String ruta = "/api/clientes/" + id;
+        long versionInicial = call("GET", ruta, null, 200).path("version").asLong(-1);
+        assertThat(versionInicial).isNotNegative();
+        var edicion = new HashMap<>(clienteBody("VERSION-DEMO", true));
+        edicion.put("version", versionInicial);
+        edicion.put("nombre", "Cambio confirmado");
+        long nuevaVersion = call("PUT", ruta, edicion, 200).path("version").asLong(-1);
+        assertThat(nuevaVersion).isGreaterThan(versionInicial);
+
+        edicion.put("nombre", "Cambio sin conexión");
+        call("PUT", ruta, edicion, 409);
+        var persistido = call("GET", ruta, null, 200);
+        assertThat(persistido.path("nombre").asText()).isEqualTo("Cambio confirmado");
+        assertThat(persistido.path("version").asLong()).isEqualTo(nuevaVersion);
+    }
     @Test void ventaRequiereClienteExistenteYActivo() throws Exception {
         call("POST","/api/ventas",ventaBody(999L),404);
         long id=cliente("D"),sale=venta(id);call("PUT","/api/clientes/"+id,clienteBody("D",false),200);

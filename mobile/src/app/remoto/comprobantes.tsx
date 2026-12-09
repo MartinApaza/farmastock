@@ -8,6 +8,7 @@ import { mensajeDeError } from '../../infra/http/apiClient';
 import { enviarComprobante, urlComprobante } from '../../infra/http/comprobantesApi';
 import { ventasApi, type VentaDto } from '../../infra/http/ventasApi';
 import { tokenStorage } from '../../security/tokenStorage';
+import { useAuth } from '../../state/AuthContext';
 import { PALETTE } from '../../theme/palette';
 import { formatBs } from '../../utils/format';
 import { leerIdPositivo } from '../../utils/routeParams';
@@ -15,6 +16,7 @@ import { leerIdPositivo } from '../../utils/routeParams';
 const MAX_BYTES = 4_000_000; // mismo límite que valida el backend
 
 export default function Comprobantes() {
+  const { puedeEditar } = useAuth();
   const { ventaId } = useLocalSearchParams<{ ventaId?: string }>();
   const [ventas, setVentas] = useState<VentaDto[]>([]);
   const [id, setId] = useState<number | null>(leerIdPositivo(ventaId));
@@ -38,30 +40,43 @@ export default function Comprobantes() {
   }
 
   async function elegir(origen: 'camara' | 'galeria') {
+    if (!puedeEditar || ocupado) return;
     if (!id) { Alert.alert('Primero', 'Selecciona una venta.'); return; }
-    // El permiso de cámara se pide SOLO cuando el usuario decide usarla.
-    if (origen === 'camara') {
-      const permiso = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permiso.granted) { setEstado('Permiso de cámara denegado. Puedes usar la galería.'); return; }
+    setOcupado(true);
+    try {
+      if (origen === 'camara') {
+        const permiso = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permiso.granted) {
+          setEstado(permiso.canAskAgain
+            ? 'Permiso de cámara denegado. Puedes usar la galería.'
+            : 'La cámara está bloqueada. Usa la galería o activa el permiso en Ajustes de Android.');
+          return;
+        }
+      }
+      const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
+      const resultado = origen === 'camara'
+        ? await ImagePicker.launchCameraAsync(opciones)
+        : await ImagePicker.launchImageLibraryAsync(opciones);
+      if (resultado.canceled || resultado.assets.length === 0) return;
+      const elegida = resultado.assets[0];
+      if (elegida.fileSize && elegida.fileSize > MAX_BYTES) {
+        setEstado('La imagen supera 4 MB. Elige otra imagen.');
+        return;
+      }
+      setImagen(elegida);
+      setSubida(null);
+      setEstado('Vista previa local; todavía no se envió al servidor.');
+    } catch {
+      setEstado(origen === 'camara'
+        ? 'La cámara no está disponible. Puedes elegir una imagen de la galería.'
+        : 'No se pudo abrir la galería. Intenta otra vez o toma una fotografía.');
+    } finally {
+      setOcupado(false);
     }
-    // Galería: el selector del sistema permite escoger una imagen sin dar acceso a todas las fotos.
-    const opciones: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7 };
-    const resultado = origen === 'camara'
-      ? await ImagePicker.launchCameraAsync(opciones)
-      : await ImagePicker.launchImageLibraryAsync(opciones);
-    if (resultado.canceled || resultado.assets.length === 0) return;
-    const elegida = resultado.assets[0];
-    if (elegida.fileSize && elegida.fileSize > MAX_BYTES) {
-      setEstado('La imagen supera 4 MB. Elige otra o toma la foto con menor calidad.');
-      return;
-    }
-    setImagen(elegida);
-    setSubida(null);
-    setEstado('Vista previa local; todavía no se envió al servidor.');
   }
 
   async function subir() {
-    if (!id || !imagen || ocupado) return;
+    if (!puedeEditar || !id || !imagen || ocupado) return;
     setOcupado(true);
     try {
       const mime = imagen.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
@@ -87,23 +102,27 @@ export default function Comprobantes() {
       <Text style={styles.ayuda}>El emulador puede no tener cámara; usa Galería o un teléfono real. JPEG o PNG, máximo 4 MB.</Text>
       {ventas.map(v => (
         <Pressable key={v.id} accessibilityRole="radio" accessibilityState={{ selected: id === v.id }}
-          onPress={() => elegirVenta(v.id)} style={[styles.opcion, id === v.id && styles.elegido]}>
+          disabled={ocupado} onPress={() => elegirVenta(v.id)} style={[styles.opcion, id === v.id && styles.elegido]}>
           <Text style={styles.textoOpcion}>{id === v.id ? '◉ ' : '○ '}#{v.id} · {formatBs(v.total)} · {v.concepto}</Text>
           <EstadoBadge estado={v.estado} />
         </Pressable>
       ))}
-      <Boton texto="Seleccionar imagen de la galería" onPress={() => void elegir('galeria')} deshabilitado={ocupado} />
-      <Boton texto="Tomar fotografía" onPress={() => void elegir('camara')} deshabilitado={ocupado} />
+      {puedeEditar && (
+        <>
+          <Boton texto="Seleccionar imagen de la galería" onPress={() => void elegir('galeria')} deshabilitado={ocupado} />
+          <Boton texto="Tomar fotografía" onPress={() => void elegir('camara')} deshabilitado={ocupado} />
+        </>
+      )}
       {imagen && <Image source={{ uri: imagen.uri }} style={styles.foto} resizeMode="contain" />}
-      <Boton texto="Subir comprobante al backend" onPress={() => void subir()} deshabilitado={!imagen || ocupado} />
-      <Boton texto="Ver comprobante guardado en el servidor" variante="secundario" onPress={() => void verGuardado()} deshabilitado={!id} />
+      {puedeEditar && <Boton texto="Subir comprobante" onPress={() => void subir()} deshabilitado={!imagen || ocupado} />}
+      <Boton texto="Ver comprobante guardado" variante="secundario" onPress={() => void verGuardado()} deshabilitado={!id || ocupado} />
       {ocupado && <ActivityIndicator style={styles.espacio} />}
       <Text selectable style={styles.estado}>{estado}</Text>
       {subida && (
         <Image
           source={{ uri: subida.uri, headers: subida.token ? { Authorization: `Bearer ${subida.token}` } : undefined }}
           style={styles.foto} resizeMode="contain"
-          onError={() => setEstado('Esta venta todavía no tiene comprobante en el servidor (HTTP 404).')}
+          onError={() => setEstado('No pudimos abrir el comprobante. Comprueba la conexión y si la venta tiene una imagen guardada.')}
         />
       )}
     </ScrollView>

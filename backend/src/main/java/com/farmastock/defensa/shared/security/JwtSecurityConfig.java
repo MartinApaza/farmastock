@@ -31,7 +31,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 /**
  * Seguridad de la API (Guía 11). El token JWT se firma con HS256 y una clave secreta del servidor.
  * Con farmastock.security.required=false la API sigue abierta (frontend web y Guías 08-10).
- * Con true, todo /api exige "Authorization: Bearer <token>" salvo /api/health y /api/auth/login.
+ * Con true, las consultas requieren autenticación y las escrituras el permiso de edición.
  */
 @Configuration
 public class JwtSecurityConfig {
@@ -67,8 +67,13 @@ public class JwtSecurityConfig {
         http.authorizeHttpRequests(auth -> {
             auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
             auth.requestMatchers("/api/health", "/api/auth/login").permitAll();
-            if (required) auth.anyRequest().authenticated();
-            else auth.anyRequest().permitAll();
+            if (required) {
+                auth.requestMatchers(HttpMethod.GET, "/api/**").authenticated();
+                // El ámbito original conserva las sesiones vigentes de edición.
+                auth.anyRequest().hasAuthority("SCOPE_farmastock");
+            } else {
+                auth.anyRequest().permitAll();
+            }
         });
         http.oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()).authenticationEntryPoint(noAutenticado));
         http.exceptionHandling(ex -> ex.authenticationEntryPoint(noAutenticado).accessDeniedHandler(prohibido));

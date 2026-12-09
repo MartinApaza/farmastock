@@ -21,12 +21,13 @@ import static org.assertj.core.api.Assertions.*;
 class SeguridadYComprobanteTest {
     private final JwtSecurityConfig config = new JwtSecurityConfig();
     private final SecretKey clave = config.jwtSecretKey("clave-de-prueba-unitaria-con-mas-de-32-bytes");
-    private final AuthController auth = new AuthController(config.jwtEncoder(clave), Clock.systemUTC(), "profesor", "Clave123!", 60);
+    private final AuthController auth = new AuthController(config.jwtEncoder(clave), Clock.systemUTC(), "profesor", "Clave123!", 60, "consulta", "LecturaDePrueba");
 
     @Test void loginCorrectoEntregaUnJwtValido() {
         var respuesta = auth.login(new LoginRequest(" profesor ", "Clave123!"));
         assertThat(respuesta.tokenType()).isEqualTo("Bearer");
         assertThat(respuesta.expiresIn()).isEqualTo(3600);
+        assertThat(respuesta.rol()).isEqualTo("EDITOR");
         Jwt jwt = config.jwtDecoder(clave).decode(respuesta.accessToken());
         assertThat(jwt.getSubject()).isEqualTo("profesor");
         assertThat(jwt.getExpiresAt()).isAfter(jwt.getIssuedAt());
@@ -41,7 +42,7 @@ class SeguridadYComprobanteTest {
 
     @Test void tokenFirmadoConOtraClaveSeRechaza() {
         var otraClave = config.jwtSecretKey("otra-clave-distinta-tambien-de-32-bytes-o-mas");
-        String token = new AuthController(config.jwtEncoder(otraClave), Clock.systemUTC(), "profesor", "Clave123!", 60)
+        String token = new AuthController(config.jwtEncoder(otraClave), Clock.systemUTC(), "profesor", "Clave123!", 60, "consulta", "LecturaDePrueba")
             .login(new LoginRequest("profesor", "Clave123!")).accessToken();
         assertThatThrownBy(() -> config.jwtDecoder(clave).decode(token)).isInstanceOf(Exception.class);
     }

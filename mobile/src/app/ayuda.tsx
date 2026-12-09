@@ -2,23 +2,22 @@ import { Link } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { Boton } from '../components/Boton';
 import { ReturnButton } from '../components/ReturnButton';
+import { useAuth } from '../state/AuthContext';
 import { PALETTE } from '../theme/palette';
 
 /** Ruta /ayuda : objetivos de la práctica y errores controlados. */
 export default function AyudaScreen() {
+  const { token } = useAuth();
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
       <ReturnButton destinoSiNoHayHistorial="/" />
       <Text style={styles.titulo}>¿Qué estamos practicando?</Text>
+      <Text style={styles.subtitulo}>Ejercicios de defensa</Text>
       <Text style={styles.parrafo}>
-        Cada archivo de src/app es una pantalla. Cliente y Venta forman una relación 1:N: un cliente
-        puede tener muchas ventas y cada venta pertenece a un solo cliente (clienteId).
+        Estos ejercicios usan datos de ejemplo y sus cambios se borran al reiniciar la app.
       </Text>
-      <Text style={styles.parrafo}>
-        Las pantallas LOCALES guardan datos en memoria: al recargar la app vuelven los datos de ejemplo.
-        Las pantallas REMOTAS consultan Spring Boot, que guarda en PostgreSQL. El móvil nunca se conecta
-        directamente a la base de datos.
-      </Text>
+      <Link href="/clientes" asChild><Boton texto="Practicar con clientes" variante="secundario" /></Link>
+      <Link href="/ventas" asChild><Boton texto="Practicar con ventas" variante="secundario" /></Link>
       <Text style={styles.subtitulo}>Reglas de negocio que verás</Text>
       <Text style={styles.parrafo}>• Una venta nace BORRADOR; solo un borrador se edita o elimina.</Text>
       <Text style={styles.parrafo}>• Confirmar exige un cliente activo. Una venta CONFIRMADA solo puede anularse con motivo.</Text>
@@ -35,6 +34,11 @@ export default function AyudaScreen() {
       <Link href={{ pathname: '/ventas/[id]', params: { id: 'abc' } }} asChild>
         <Boton texto="Probar venta con ID inválido" variante="secundario" />
       </Link>
+      {token && (
+        <Link href={{ pathname: '/remoto/ventas/[id]', params: { id: '9007199254740991' } }} asChild>
+          <Boton texto="Probar venta no encontrada en el servidor" variante="secundario" />
+        </Link>
+      )}
       <Text style={styles.nota}>
         Estos botones son solo para pruebas didácticas. No aparecen en una aplicación empresarial terminada.
       </Text>

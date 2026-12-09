@@ -1,7 +1,7 @@
 import { tokenStorage } from '../../security/tokenStorage';
 
-/** URL pública de la API. En el emulador Android 10.0.2.2 apunta a la PC anfitriona. */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8081/api').replace(/\/+$/, '');
+/** URL de Render por defecto para Expo Go y la APK; puede sobreescribirse con EXPO_PUBLIC_API_URL. */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://farmastock-backend.onrender.com/api').replace(/\/+$/, '');
 
 /** Error con el formato ErrorResponse del backend: status, message y fieldErrors. */
 export class ApiError extends Error {
@@ -44,7 +44,8 @@ export async function apiRequest<T>(ruta: string, opciones: RequestInit = {}): P
   if (!ruta.startsWith('/')) throw new Error('La ruta debe comenzar con /');
   const token = await tokenStorage.leer();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  // Render Free puede tardar más de 50 s en despertar tras un periodo inactivo.
+  const timeout = setTimeout(() => controller.abort(), 90000);
   try {
     const respuesta = await fetch(`${API_URL}${ruta}`, {
       ...opciones,
@@ -59,12 +60,16 @@ export async function apiRequest<T>(ruta: string, opciones: RequestInit = {}): P
     let datos: unknown = null;
     if (texto) {
       try { datos = JSON.parse(texto); }
-      catch { throw new ApiError(502, 'El servidor no envió JSON válido.'); }
+      catch {
+        if (respuesta.ok) throw new ApiError(502, 'El servidor no envió JSON válido.');
+      }
     }
     if (!respuesta.ok) {
-      if (respuesta.status === 401 && token) {
-        await tokenStorage.borrar();
-        alExpirarSesion?.();
+      if (respuesta.status === 401 && token && ruta !== '/auth/login') {
+        if (await tokenStorage.leer() === token) {
+          await tokenStorage.borrar();
+          alExpirarSesion?.();
+        }
         throw new ApiError(401, 'Tu sesión expiró o no es válida. Inicia sesión de nuevo.');
       }
       throw leerErrorResponse(respuesta.status, datos);
@@ -72,8 +77,11 @@ export async function apiRequest<T>(ruta: string, opciones: RequestInit = {}): P
     return datos as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    if (error instanceof Error && error.name === 'AbortError') throw new Error('Tiempo de espera agotado (10 s). ¿Está encendido el backend?');
-    throw new Error(`Error de conexión con ${API_URL}. Comprueba la URL y que el backend esté en marcha.`);
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('El servidor no respondió en 90 segundos. Espera un momento y vuelve a intentar.');
+    }
+    const detalle = error instanceof Error && error.message ? ` (${error.message})` : '';
+    throw new Error(`Error de conexión con ${API_URL}. Comprueba que el teléfono tenga internet.${detalle}`);
   } finally {
     clearTimeout(timeout);
   }

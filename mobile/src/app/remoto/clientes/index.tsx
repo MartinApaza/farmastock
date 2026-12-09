@@ -1,30 +1,20 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Link, useFocusEffect, useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Link, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Boton } from '../../../components/Boton';
 import { ClienteCard } from '../../../components/ClienteCard';
 import { EmptyState } from '../../../components/EmptyState';
 import { nombreCompleto } from '../../../domain/farmaRules';
-import { mensajeDeError } from '../../../infra/http/apiClient';
+import { useConsultaAlEnfocar } from '../../../hooks/useConsultaAlEnfocar';
 import { clientesApi, type ClienteDto } from '../../../infra/http/clientesApi';
 import { PALETTE } from '../../../theme/palette';
+import { useAuth } from '../../../state/AuthContext';
 
 export default function ClientesRemotos() {
   const router = useRouter();
-  const [lista, setLista] = useState<ClienteDto[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState('');
+  const { puedeEditar } = useAuth();
+  const { datos: lista, cargando, error, cargar } = useConsultaAlEnfocar<ClienteDto[]>(clientesApi.listar, []);
   const [busqueda, setBusqueda] = useState('');
-
-  const cargar = useCallback(async () => {
-    setCargando(true);
-    setError('');
-    try { setLista(await clientesApi.listar()); }
-    catch (e) { setError(mensajeDeError(e)); }
-    finally { setCargando(false); }
-  }, []);
-  // Se recarga cada vez que la pantalla vuelve a estar visible (después de crear o editar).
-  useFocusEffect(useCallback(() => { void cargar(); }, [cargar]));
 
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
@@ -39,8 +29,8 @@ export default function ClientesRemotos() {
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View>
-          <Text style={styles.titulo}>Clientes en PostgreSQL</Text>
-          <Link href="/remoto/clientes/nuevo" asChild><Boton texto="+ Nuevo cliente REMOTO" /></Link>
+          <Text style={styles.titulo}>Clientes</Text>
+          {puedeEditar && <Link href="/remoto/clientes/nuevo" asChild><Boton texto="+ Agregar cliente" /></Link>}
           <Boton texto="↻ Recargar lista" variante="secundario" onPress={() => void cargar()} deshabilitado={cargando} />
           <TextInput accessibilityLabel="Buscar cliente" placeholder="Buscar por nombre o documento"
             placeholderTextColor="#8A9AA3" value={busqueda} onChangeText={setBusqueda} style={styles.buscar} />

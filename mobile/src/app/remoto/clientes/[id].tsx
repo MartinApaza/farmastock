@@ -10,11 +10,13 @@ import { mensajeDeError } from '../../../infra/http/apiClient';
 import { clientesApi, type ClienteDto } from '../../../infra/http/clientesApi';
 import { ventasApi, type VentaDto } from '../../../infra/http/ventasApi';
 import { PALETTE } from '../../../theme/palette';
+import { useAuth } from '../../../state/AuthContext';
 import { leerIdPositivo } from '../../../utils/routeParams';
 
 export default function DetalleClienteRemoto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { puedeEditar } = useAuth();
   const idNumerico = leerIdPositivo(id);
   const [cliente, setCliente] = useState<ClienteDto | null>(null);
   const [ventas, setVentas] = useState<VentaDto[]>([]);
@@ -38,14 +40,14 @@ export default function DetalleClienteRemoto() {
     if (!cliente || ocupado) return;
     setOcupado(true);
     try {
-      setCliente(await clientesApi.editar(cliente.id, { ...aFormularioCliente(cliente), activo: !cliente.activo }));
+      setCliente(await clientesApi.editar(cliente.id, { ...aFormularioCliente(cliente), activo: !cliente.activo }, cliente.version));
     } catch (e) { Alert.alert('No se actualizó', mensajeDeError(e)); }
     finally { setOcupado(false); }
   }
 
   function eliminar() {
     if (!cliente) return;
-    Alert.alert('Eliminar de PostgreSQL', `¿Eliminar a ${nombreCompleto(cliente)}?`, [
+    Alert.alert('Eliminar cliente', `¿Eliminar a ${nombreCompleto(cliente)}?`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Eliminar', style: 'destructive', onPress: () => {
         // Si tiene ventas, el backend responde 409 y se muestra su mensaje.
@@ -58,26 +60,30 @@ export default function DetalleClienteRemoto() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
-      {cargando && !cliente && <ActivityIndicator />}
+      {cargando && cliente?.id !== idNumerico && <ActivityIndicator />}
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      {cliente && (
+      {cliente && cliente.id === idNumerico && (
         <>
           <Text style={styles.titulo}>{nombreCompleto(cliente)}</Text>
-          <Text style={styles.dato}>ID en BD: {cliente.id} · Documento: {cliente.documento}</Text>
+          <Text style={styles.dato}>N.º de cliente: {cliente.id} · Documento: {cliente.documento}</Text>
           <Text style={styles.dato}>Teléfono: {cliente.telefono || '—'} · Correo: {cliente.email || '—'}</Text>
           <Text style={styles.dato}>Estado: {cliente.activo ? 'ACTIVO' : 'INACTIVO'}</Text>
-          <Link href={{ pathname: '/remoto/clientes/editar/[id]', params: { id: String(cliente.id) } }} asChild>
-            <Boton texto="Editar registro REMOTO" estilo={styles.primero} />
-          </Link>
-          <Boton texto={cliente.activo ? 'Inactivar en PostgreSQL' : 'Activar en PostgreSQL'}
-            variante="secundario" onPress={() => void cambiarEstado()} deshabilitado={ocupado} />
-          <Boton texto="Eliminar en PostgreSQL" variante="peligro" onPress={eliminar} />
-          <Text style={styles.nota}>Si tiene ventas, el backend rechaza la eliminación con HTTP 409.</Text>
+          {puedeEditar && (
+            <>
+              <Link href={{ pathname: '/remoto/clientes/editar/[id]', params: { id: String(cliente.id) } }} asChild>
+                <Boton texto="Editar cliente" estilo={styles.primero} />
+              </Link>
+              <Boton texto={cliente.activo ? 'Inactivar cliente' : 'Activar cliente'}
+                variante="secundario" onPress={() => void cambiarEstado()} deshabilitado={ocupado} />
+              <Boton texto="Eliminar cliente" variante="peligro" onPress={eliminar} />
+              <Text style={styles.nota}>Un cliente con ventas registradas no se puede eliminar.</Text>
+            </>
+          )}
 
           <Text style={styles.subtitulo}>Ventas del cliente: {ventas.length}</Text>
-          {cliente.activo && (
+          {puedeEditar && cliente.activo && (
             <Link href={{ pathname: '/remoto/ventas/nuevo', params: { clienteId: String(cliente.id) } }} asChild>
-              <Boton texto="+ Registrar venta REMOTA" variante="secundario" estilo={styles.espacio} />
+              <Boton texto="+ Nueva venta" variante="secundario" estilo={styles.espacio} />
             </Link>
           )}
           {ventas.length
@@ -87,7 +93,7 @@ export default function DetalleClienteRemoto() {
                 <VentaCard venta={v} nombreCliente={nombreCompleto(cliente)} />
               </Pressable>
             ))
-            : <EmptyState mensaje="Este cliente no tiene ventas en PostgreSQL." />}
+            : <EmptyState mensaje="Este cliente todavía no tiene ventas." />}
         </>
       )}
     </ScrollView>

@@ -35,5 +35,7 @@ farmastock:
     # Cuenta de DEMOSTRACIÓN para la clase. Nunca usarla en un servidor expuesto.
     user: ${FARMASTOCK_DEMO_USER:profesor}
     password: ${FARMASTOCK_DEMO_PASSWORD:Clave123!}
+    consulta-user: ${FARMASTOCK_CONSULTA_USER:consulta}
+    consulta-password: ${FARMASTOCK_CONSULTA_PASSWORD:}
   comprobantes:
     directorio: ${FARMASTOCK_COMPROBANTES_DIR:archivos-dev/comprobantes}

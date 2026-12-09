@@ -14,14 +14,17 @@ type Props = {
 export function Boton({ texto, onPress, variante = 'principal', deshabilitado = false, estilo }: Props) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: deshabilitado }} onPress={onPress}
-      disabled={deshabilitado} style={[styles.base, styles[variante], deshabilitado && styles.deshabilitado, estilo]}>
+      disabled={deshabilitado} style={({ pressed }) => [
+        styles.base, styles[variante], pressed && styles.pulsado, deshabilitado && styles.deshabilitado, estilo,
+      ]}>
       <Text style={[styles.texto, variante === 'secundario' && styles.textoSecundario]}>{texto}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: 12, padding: 15, marginTop: 10 },
+  base: { borderRadius: 12, padding: 15, marginTop: 10, minHeight: 48, justifyContent: 'center' },
+  pulsado: { opacity: 0.82 },
   principal: { backgroundColor: PALETTE.acento },
   secundario: { backgroundColor: PALETTE.acentoClaro },
   peligro: { backgroundColor: PALETTE.peligro },

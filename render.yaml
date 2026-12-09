@@ -16,6 +16,10 @@ services:
         value: profesor
       - key: FARMASTOCK_DEMO_PASSWORD
         sync: false
+      - key: FARMASTOCK_CONSULTA_USER
+        value: consulta
+      - key: FARMASTOCK_CONSULTA_PASSWORD
+        generateValue: true
       - key: FARMASTOCK_COMPROBANTES_DIR
         value: /tmp/farmastock/comprobantes
       - key: DB_HOST
