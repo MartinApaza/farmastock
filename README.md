@@ -2,6 +2,18 @@
 
 Versión académica pequeña con exactamente **dos entidades de negocio: Cliente y Venta**, relacionadas 1:N. Incluye backend Java 21/Spring Boot/PostgreSQL, frontend React/TypeScript/Vite y app móvil Android React Native/Expo (`mobile/`). Está separada del proyecto completo y usa otra base de datos.
 
+## Entrega de FarmaStock Mobile 1.0.1
+
+[Descargar la APK en GitHub Releases](https://github.com/MartinApaza/farmastock/releases/tag/v1.0.1).
+Instálala en Android y ábrela desde el icono de FarmaStock. La app usa el backend de Render para iniciar sesión y guardar clientes y ventas.
+
+| Herramienta | Qué abrir |
+|---|---|
+| **WebStorm** | La raíz del repositorio. `frontend/` es la web y `mobile/` es la app Expo. |
+| **IntelliJ IDEA** | `backend/pom.xml` como proyecto Maven con JDK 21. |
+| **DataGrip** | Una conexión PostgreSQL a `farmastock_defensa`. Las [consultas de clientes y ventas](backend/database/02-clientes-y-ventas.sql) muestran los registros del esquema `farmastock`. Para ver los datos de la APK, conecta a la base de Render. |
+| **Android Studio** | Para abrir el módulo nativo, ejecuta `npm ci` y `npx expo prebuild --platform android --no-install` dentro de `mobile/`. Después abre la carpeta generada `mobile/android/`. También puedes probar la APK publicada directamente en un emulador Android. |
+
 ## Qué puedes demostrar
 
 - CRUD de Cliente: listar, consultar, crear, editar, activar/inactivar y eliminar si no tiene ventas.
@@ -10,7 +22,7 @@ Versión académica pequeña con exactamente **dos entidades de negocio: Cliente
 - Relación Cliente 1:N Venta, selector de cliente, búsqueda, filtros, paginación y dashboard.
 - Validaciones frontend/backend, errores 400/404/409 y persistencia real.
 
-La venta contiene un concepto y un total ingresado manualmente. No agrega Producto, DetalleVenta, Usuario ni otras entidades. No incluye login, inventario, lotes, FEFO, devoluciones ni facturación fiscal. Es una adaptación para defensa, no el alcance completo del MVP original.
+La venta contiene un concepto y un total ingresado manualmente. La app móvil usa cuentas de laboratorio para edición y consulta. El alcance académico se concentra en clientes y ventas, con práctica en memoria, sincronización manual y comprobantes.
 
 ## 1 Crear la base en DataGrip
 
